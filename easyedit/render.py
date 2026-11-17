@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import os
+import signal
 import shutil
 import subprocess
 import time
 import urllib.request
 from pathlib import Path
+from contextlib import ExitStack, suppress
 
 from .util import CACHE, ROOT, log, probe, run
 
@@ -84,6 +86,30 @@ def encoder() -> list[str]:
     return ["-c:v", "libx264", "-preset", "slow", "-crf", "19"]
 
 
+def _stop_renderer(proc, part: Path) -> None:
+    if proc.poll() is not None:
+        return
+    try:
+        if os.name == "nt":
+            run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], check=False,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+        else:
+            with suppress(ProcessLookupError):
+                os.killpg(proc.pid, signal.SIGTERM)
+        with suppress(subprocess.TimeoutExpired):
+            proc.wait(timeout=5)
+    finally:
+        if os.name == "nt":
+            if proc.poll() is None:
+                proc.kill()
+        else:
+            # The renderer may have exited while a child ignored SIGTERM.
+            with suppress(ProcessLookupError):
+                os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+        part.unlink(missing_ok=True)
+
+
 def render(job: Path, edit: dict, out: Path, quality: str = "high",
            only: tuple[float, float] | None = None) -> Path:
     """Split the timeline into PARALLEL sections and render them concurrently.
@@ -105,35 +131,38 @@ def render(job: Path, edit: dict, out: Path, quality: str = "high",
     fresh_after = max((rd / "edit.js").stat().st_mtime, (ROOT / "template" / "film.js").stat().st_mtime)
     env = {**os.environ, "HYPERFRAMES_NO_TELEMETRY": "1"}
     parts, jobs = [], []
-    for k, (a, b) in enumerate(zip(marks, marks[1:])):
-        part = work / f"section-{a}-{b}.mp4"
-        parts.append(part)
-        if part.exists() and part.stat().st_mtime > fresh_after:
-            log(f"render: reuse section {a / fps:.1f}-{b / fps:.1f}s")
-            continue
-        name = f"section-{a}-{b}.html"
-        section_html(rd, a / fps, (b - a) / fps, fps, name)
-        logf = work / f"section-{a}-{b}.log"
-        cmd = ["node", str(CLI), "render", ".", "--composition", name, "--fps", str(fps), "--quality", quality,
-               "--low-memory-mode", "--workers", "1", "--frames-cache-dir", str(work / f"cache-{k}"),
-               "--output", str(part), "--quiet"]
-        fh = logf.open("w", encoding="utf-8")
-        jobs.append((subprocess.Popen(cmd, cwd=rd, env=env, stdout=fh, stderr=subprocess.STDOUT),
-                     fh, logf, part, name, k))
-    if jobs:
-        log(f"render: {len(jobs)} section(s) in parallel, {(b0 - a0)} frames @ {fps}fps")
-    t0 = time.time()
-    failed = None
-    for proc, fh, logf, part, name, k in jobs:
-        code = proc.wait()
-        fh.close()
-        shutil.rmtree(work / f"cache-{k}", ignore_errors=True)
-        (rd / name).unlink(missing_ok=True)
-        if code != 0:
-            part.unlink(missing_ok=True)
-            failed = failed or logf.read_text(encoding="utf-8", errors="replace")[-1500:]
-    if failed:
-        raise SystemExit(f"hyperframes render failed:\n{failed}")
+    with ExitStack() as cleanup:
+        for k, (a, b) in enumerate(zip(marks, marks[1:])):
+            part = work / f"section-{a}-{b}.mp4"
+            parts.append(part)
+            if part.exists() and part.stat().st_mtime > fresh_after:
+                log(f"render: reuse section {a / fps:.1f}-{b / fps:.1f}s")
+                continue
+            name = f"section-{a}-{b}.html"
+            cleanup.callback(shutil.rmtree, work / f"cache-{k}", ignore_errors=True)
+            cleanup.callback((rd / name).unlink, missing_ok=True)
+            section_html(rd, a / fps, (b - a) / fps, fps, name)
+            logf = work / f"section-{a}-{b}.log"
+            cmd = ["node", str(CLI), "render", ".", "--composition", name, "--fps", str(fps), "--quality", quality,
+                   "--low-memory-mode", "--workers", "1", "--frames-cache-dir", str(work / f"cache-{k}"),
+                   "--output", str(part), "--quiet"]
+            fh = cleanup.enter_context(logf.open("w", encoding="utf-8"))
+            proc = subprocess.Popen(cmd, cwd=rd, env=env, stdout=fh, stderr=subprocess.STDOUT,
+                                    start_new_session=os.name != "nt")
+            cleanup.callback(_stop_renderer, proc, part)
+            jobs.append((proc, fh, logf, part))
+        if jobs:
+            log(f"render: {len(jobs)} section(s) in parallel, {(b0 - a0)} frames @ {fps}fps")
+        t0 = time.time()
+        failed = None
+        for proc, fh, logf, part in jobs:
+            code = proc.wait()
+            fh.close()
+            if code != 0:
+                part.unlink(missing_ok=True)
+                failed = failed or logf.read_text(encoding="utf-8", errors="replace")[-1500:]
+        if failed:
+            raise SystemExit(f"hyperframes render failed:\n{failed}")
     if jobs:
         log(f"render: frames done in {time.time() - t0:.0f}s ({(b0 - a0) / (time.time() - t0):.1f} fps)")
     listing = work / "concat.txt"
