@@ -122,7 +122,8 @@ def main(argv=None) -> None:
 
     transcribe.release()
     fd = FaceDetector()
-    analyses = [shots.analyze(f, job / "work" / f"shots-{f.stem}.json", fd) for f in montage_files]
+    analyses = [shots.analyze(f, job / "work" / f"shots-{f.stem}-{hashlib.sha256(str(f.resolve()).encode()).hexdigest()[:8]}.json", fd)
+                for f in montage_files]
     pool = shots.rank(analyses)
     curate_file = job / "curate.json"
     curation = read_json(curate_file) if curate_file.exists() else {}

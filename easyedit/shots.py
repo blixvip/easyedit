@@ -26,7 +26,7 @@ def _cuts(diffs: np.ndarray) -> list[int]:
 def analyze(src: Path, cache: Path, faces: FaceDetector) -> dict:
     if cache.exists():
         cached = read_json(cache)
-        if cached.get("v") == CACHE_VERSION:
+        if cached.get("v") == CACHE_VERSION and cached.get("source") == str(src):
             return cached
     import cv2
     info = probe(src)
