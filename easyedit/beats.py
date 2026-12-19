@@ -4,10 +4,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 
 from .util import check_ffmpeg, log, read_json, run, write_json
 
 SR, HOP, NFFT = 22050, 512, 2048
+_ONSET_BLOCK_FRAMES = 2048
 
 
 def load_audio(path: Path) -> np.ndarray:
@@ -23,10 +25,15 @@ def onset_envelope(y: np.ndarray) -> np.ndarray:
     if n <= 8:
         return np.zeros(8)
     win = np.hanning(NFFT).astype(np.float32)
-    idx = np.arange(NFFT)[None, :] + HOP * np.arange(n)[:, None]
-    spec = np.abs(np.fft.rfft(y[idx] * win, axis=1))
+    # Use a strided view instead of materialising an n x NFFT index array.
+    frames = sliding_window_view(y, NFFT)[::HOP]
+    logspec_blocks = []
+    for start in range(0, n, _ONSET_BLOCK_FRAMES):
+        block = frames[start : start + _ONSET_BLOCK_FRAMES]
+        spec = np.abs(np.fft.rfft(block * win, axis=1))
+        logspec_blocks.append(np.log1p(100 * spec[:, : NFFT // 4]))
     # mel-ish compression: log magnitude, emphasize lows where kicks live
-    logspec = np.log1p(100 * spec[:, : NFFT // 4])
+    logspec = np.concatenate(logspec_blocks, axis=0)
     flux = np.maximum(0, np.diff(logspec, axis=0)).sum(axis=1)
     flux = np.concatenate([[0], flux])
     flux -= np.convolve(flux, np.ones(16) / 16, mode="same")
