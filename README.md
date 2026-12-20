@@ -33,7 +33,7 @@ Local-first · no API keys · works with your AI bot</p>
   <a href="#community">Community</a>
 </p>
 
-<p align="center">🛠 <b>Built in the open</b>: 21 contributors · 5 good first issues · we review PRs within 24h → <a href="https://github.com/blixvip/easyedit/issues/19">start here</a></p>
+<p align="center">🛠 <b>Built in the open</b>: 21 contributors · 4 good first issues · we review PRs within 24h → <a href="https://github.com/blixvip/easyedit/issues/19">start here</a></p>
 
 ---
 
@@ -297,6 +297,7 @@ Everyone outside the core team who has had a pull request merged, most merged PR
 | <img src="https://github.com/pandorTanmay-crypto.png?size=64" width="32" height="32" alt=""> | [@pandorTanmay-crypto](https://github.com/pandorTanmay-crypto) | 1 | [#76](https://github.com/blixvip/easyedit/pull/76) Beats: key cached analysis to its music source |
 | <img src="https://github.com/Arav-Arun.png?size=64" width="32" height="32" alt=""> | [@Arav-Arun](https://github.com/Arav-Arun) | 1 | [#81](https://github.com/blixvip/easyedit/pull/81) Expose Options panel expanded state |
 | <img src="https://github.com/elsisiem.png?size=64" width="32" height="32" alt=""> | [@elsisiem](https://github.com/elsisiem) | 1 | [#84](https://github.com/blixvip/easyedit/pull/84) Fix shot cache collisions between same-named montage sources |
+| <img src="https://github.com/Sheffieldqaq.png?size=64" width="32" height="32" alt=""> | [@Sheffieldqaq](https://github.com/Sheffieldqaq) | 1 | [#85](https://github.com/blixvip/easyedit/pull/85) Avoid large STFT index array in onset_envelope |
 
 <a href="https://github.com/blixvip/easyedit/graphs/contributors"><img src="https://contrib.rocks/image?repo=blixvip/easyedit" alt="Contributors" /></a>
 <!-- contributors:end -->
