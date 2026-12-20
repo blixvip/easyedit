@@ -33,7 +33,7 @@ Local-first · no API keys · works with your AI bot</p>
   <a href="#community">Community</a>
 </p>
 
-<p align="center">🛠 <b>Built in the open</b>: 21 contributors · 8 good first issues · we review PRs within 24h → <a href="https://github.com/blixvip/easyedit/issues/19">start here</a></p>
+<p align="center">🛠 <b>Built in the open</b>: 21 contributors · 5 good first issues · we review PRs within 24h → <a href="https://github.com/blixvip/easyedit/issues/19">start here</a></p>
 
 ---
 
@@ -274,7 +274,32 @@ Thank you to everyone who has helped build easyedit. New here? Read [CONTRIBUTIN
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/blixvip/easyedit?quickstart=1)
 
+<!-- contributors:start -->
+Everyone outside the core team who has had a pull request merged, most merged PRs first. Thank you all. 🙏
+
+| | Contributor | PRs | What they shipped |
+| --- | --- | ---: | --- |
+| <img src="https://github.com/jay23606.png?size=64" width="32" height="32" alt=""> | [@jay23606](https://github.com/jay23606) | 8 | [#39](https://github.com/blixvip/easyedit/pull/39) Check for the renderer before the pipeline starts<br>[#41](https://github.com/blixvip/easyedit/pull/41) Don't crash planning when the LLM returns a non-object palette<br>[#40](https://github.com/blixvip/easyedit/pull/40) Make the gallery thumbnail keyboard-operable<br>…and [5 more](https://github.com/blixvip/easyedit/pulls?q=is%3Apr+is%3Amerged+author%3Ajay23606) |
+| <img src="https://github.com/Aaqibhafeezkhan.png?size=64" width="32" height="32" alt=""> | [@Aaqibhafeezkhan](https://github.com/Aaqibhafeezkhan) | 3 | [#59](https://github.com/blixvip/easyedit/pull/59) Fix preview composition for --no-render builds<br>[#56](https://github.com/blixvip/easyedit/pull/56) Validate /api/new job options before spawning<br>[#63](https://github.com/blixvip/easyedit/pull/63) Fix batch QA report row parsing |
+| <img src="https://github.com/hskl18.png?size=64" width="32" height="32" alt=""> | [@hskl18](https://github.com/hskl18) | 3 | [#77](https://github.com/blixvip/easyedit/pull/77) Accept a Hugging Face model id in EASYEDIT_WHISPER<br>[#79](https://github.com/blixvip/easyedit/pull/79) Fix the README's test command, flag table and module map<br>[#83](https://github.com/blixvip/easyedit/pull/83) Probe each finished edit once until its output changes |
+| <img src="https://github.com/huong8373tt-beep.png?size=64" width="32" height="32" alt=""> | [@huong8373tt-beep](https://github.com/huong8373tt-beep) | 2 | [#22](https://github.com/blixvip/easyedit/pull/22) Name the missing FFmpeg tool<br>[#23](https://github.com/blixvip/easyedit/pull/23) Open edit folders outside Windows |
+| <img src="https://github.com/imshah-id.png?size=64" width="32" height="32" alt=""> | [@imshah-id](https://github.com/imshah-id) | 1 | [#20](https://github.com/blixvip/easyedit/pull/20) Distinguish non-Latin movie job folders |
+| <img src="https://github.com/jirayu-codes.png?size=64" width="32" height="32" alt=""> | [@jirayu-codes](https://github.com/jirayu-codes) | 1 | [#26](https://github.com/blixvip/easyedit/pull/26) Fix batch disk check on machines without a C: drive |
+| <img src="https://github.com/mikemikimike.png?size=64" width="32" height="32" alt=""> | [@mikemikimike](https://github.com/mikemikimike) | 1 | [#27](https://github.com/blixvip/easyedit/pull/27) Report FFmpeg failures during media sampling |
+| <img src="https://github.com/Oyead.png?size=64" width="32" height="32" alt=""> | [@Oyead](https://github.com/Oyead) | 1 | [#28](https://github.com/blixvip/easyedit/pull/28) Associate the web UI's form labels with their input |
+| <img src="https://github.com/Fire162.png?size=64" width="32" height="32" alt=""> | [@Fire162](https://github.com/Fire162) | 1 | [#42](https://github.com/blixvip/easyedit/pull/42) Close run log handles and clean up runs on deletion |
+| <img src="https://github.com/mafujahmedridoy22-commits.png?size=64" width="32" height="32" alt=""> | [@mafujahmedridoy22-commits](https://github.com/mafujahmedridoy22-commits) | 1 | [#64](https://github.com/blixvip/easyedit/pull/64) Don't cache a half-downloaded caption font forever |
+| <img src="https://github.com/tridev-tej.png?size=64" width="32" height="32" alt=""> | [@tridev-tej](https://github.com/tridev-tej) | 1 | [#67](https://github.com/blixvip/easyedit/pull/67) Keep one unreadable plan.json from blanking the gallery |
+| <img src="https://github.com/jwalith4418-Mj.png?size=64" width="32" height="32" alt=""> | [@jwalith4418-Mj](https://github.com/jwalith4418-Mj) | 1 | [#68](https://github.com/blixvip/easyedit/pull/68) Keep final videos whose filenames contain preview |
+| <img src="https://github.com/Kareenashinde15.png?size=64" width="32" height="32" alt=""> | [@Kareenashinde15](https://github.com/Kareenashinde15) | 1 | [#70](https://github.com/blixvip/easyedit/pull/70) Handle web UI port startup errors |
+| <img src="https://github.com/matiasad.png?size=64" width="32" height="32" alt=""> | [@matiasad](https://github.com/matiasad) | 1 | [#72](https://github.com/blixvip/easyedit/pull/72) Fix HTTP byte range handling |
+| <img src="https://github.com/Aryan7280.png?size=64" width="32" height="32" alt=""> | [@Aryan7280](https://github.com/Aryan7280) | 1 | [#74](https://github.com/blixvip/easyedit/pull/74) Fix slugify leaving a trailing hyphen on long titles |
+| <img src="https://github.com/pandorTanmay-crypto.png?size=64" width="32" height="32" alt=""> | [@pandorTanmay-crypto](https://github.com/pandorTanmay-crypto) | 1 | [#76](https://github.com/blixvip/easyedit/pull/76) Beats: key cached analysis to its music source |
+| <img src="https://github.com/Arav-Arun.png?size=64" width="32" height="32" alt=""> | [@Arav-Arun](https://github.com/Arav-Arun) | 1 | [#81](https://github.com/blixvip/easyedit/pull/81) Expose Options panel expanded state |
+| <img src="https://github.com/elsisiem.png?size=64" width="32" height="32" alt=""> | [@elsisiem](https://github.com/elsisiem) | 1 | [#84](https://github.com/blixvip/easyedit/pull/84) Fix shot cache collisions between same-named montage sources |
+
 <a href="https://github.com/blixvip/easyedit/graphs/contributors"><img src="https://contrib.rocks/image?repo=blixvip/easyedit" alt="Contributors" /></a>
+<!-- contributors:end -->
 
 ## Community
 
