@@ -10,6 +10,29 @@ from easyedit import beats
 
 
 class BeatCacheTest(unittest.TestCase):
+    def test_onset_envelope_matches_indexed_reference(self):
+        rng = np.random.default_rng(0)
+        y = (rng.standard_normal(beats.SR * 2) * 0.1).astype(np.float32)
+
+        n = 1 + (len(y) - beats.NFFT) // beats.HOP
+        win = np.hanning(beats.NFFT).astype(np.float32)
+        idx = np.arange(beats.NFFT)[None, :] + beats.HOP * np.arange(n)[:, None]
+        spec = np.abs(np.fft.rfft(y[idx] * win, axis=1))
+        logspec = np.log1p(100 * spec[:, : beats.NFFT // 4])
+        flux = np.maximum(0, np.diff(logspec, axis=0)).sum(axis=1)
+        flux = np.concatenate([[0], flux])
+        flux -= np.convolve(flux, np.ones(16) / 16, mode="same")
+        flux = np.maximum(flux, 0)
+        expected = flux / (flux.max() + 1e-9)
+
+        np.testing.assert_allclose(
+            beats.onset_envelope(y), expected, rtol=0, atol=1e-6
+        )
+        with mock.patch.object(beats, "_ONSET_BLOCK_FRAMES", 17):
+            np.testing.assert_allclose(
+                beats.onset_envelope(y), expected, rtol=0, atol=1e-6
+            )
+
     def test_same_basename_different_sources_are_analyzed_separately(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
