@@ -1,6 +1,8 @@
 """Render the HyperFrames composition in sections, then mux the soundtrack."""
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -84,6 +86,21 @@ def encoder() -> list[str]:
     return ["-c:v", "libx264", "-preset", "slow", "-crf", "19"]
 
 
+def section_stamp(rd: Path, fps: int, quality: str) -> str:
+    """Hash of every input that changes a rendered section's pixels."""
+    h = hashlib.sha256()
+    h.update(json.dumps([fps, quality]).encode())
+    for path in (rd / "edit.js", ROOT / "template" / "index.html", ROOT / "template" / "film.js"):
+        h.update(path.name.encode())
+        h.update(path.read_bytes())
+    fonts = rd / "fonts"
+    if fonts.is_dir():
+        for font in sorted(fonts.iterdir()):
+            h.update(font.name.encode())
+            h.update(font.read_bytes())
+    return h.hexdigest()
+
+
 def render(job: Path, edit: dict, out: Path, quality: str = "high",
            only: tuple[float, float] | None = None) -> Path:
     """Split the timeline into PARALLEL sections and render them concurrently.
@@ -102,13 +119,20 @@ def render(job: Path, edit: dict, out: Path, quality: str = "high",
     section_html(rd, 0, frames / fps, fps, "index.html")  # full composition for `hyperframes preview`
     work = job / "work" / "sections"
     work.mkdir(parents=True, exist_ok=True)
-    fresh_after = max((rd / "edit.js").stat().st_mtime, (ROOT / "template" / "film.js").stat().st_mtime)
+    # Sections are only reusable when everything that changes the pixels is unchanged: quality, fps,
+    # the composition, the template and the fonts. Mtimes alone miss draft/high and fps changes.
+    stamp = section_stamp(rd, fps, quality)
+    stamp_file = work / "stamp.sha256"
+    if not stamp_file.exists() or stamp_file.read_text(encoding="utf-8") != stamp:
+        for old in work.glob("section-*.mp4"):
+            old.unlink(missing_ok=True)
+    stamp_file.write_text(stamp, encoding="utf-8")
     env = {**os.environ, "HYPERFRAMES_NO_TELEMETRY": "1"}
     parts, jobs = [], []
     for k, (a, b) in enumerate(zip(marks, marks[1:])):
         part = work / f"section-{a}-{b}.mp4"
         parts.append(part)
-        if part.exists() and part.stat().st_mtime > fresh_after:
+        if part.exists():
             log(f"render: reuse section {a / fps:.1f}-{b / fps:.1f}s")
             continue
         name = f"section-{a}-{b}.html"
