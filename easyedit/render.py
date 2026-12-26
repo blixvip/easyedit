@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 import urllib.request
 from pathlib import Path
@@ -101,6 +102,21 @@ def section_stamp(rd: Path, fps: int, quality: str) -> str:
     return h.hexdigest()
 
 
+def _stop(proc, timeout: float = 5.0) -> None:
+    if sys.platform == "win32":
+        try:
+            run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], check=False, capture_output=True)
+        except OSError:
+            proc.kill()
+    else:
+        proc.terminate()
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+
+
 def render(job: Path, edit: dict, out: Path, quality: str = "high",
            only: tuple[float, float] | None = None) -> Path:
     """Split the timeline into PARALLEL sections and render them concurrently.
@@ -129,33 +145,48 @@ def render(job: Path, edit: dict, out: Path, quality: str = "high",
     stamp_file.write_text(stamp, encoding="utf-8")
     env = {**os.environ, "HYPERFRAMES_NO_TELEMETRY": "1"}
     parts, jobs = [], []
-    for k, (a, b) in enumerate(zip(marks, marks[1:])):
-        part = work / f"section-{a}-{b}.mp4"
-        parts.append(part)
-        if part.exists():
-            log(f"render: reuse section {a / fps:.1f}-{b / fps:.1f}s")
-            continue
-        name = f"section-{a}-{b}.html"
-        section_html(rd, a / fps, (b - a) / fps, fps, name)
-        logf = work / f"section-{a}-{b}.log"
-        cmd = ["node", str(CLI), "render", ".", "--composition", name, "--fps", str(fps), "--quality", quality,
-               "--low-memory-mode", "--workers", "1", "--frames-cache-dir", str(work / f"cache-{k}"),
-               "--output", str(part), "--quiet"]
-        fh = logf.open("w", encoding="utf-8")
-        jobs.append((subprocess.Popen(cmd, cwd=rd, env=env, stdout=fh, stderr=subprocess.STDOUT),
-                     fh, logf, part, name, k))
-    if jobs:
-        log(f"render: {len(jobs)} section(s) in parallel, {(b0 - a0)} frames @ {fps}fps")
-    t0 = time.time()
     failed = None
-    for proc, fh, logf, part, name, k in jobs:
-        code = proc.wait()
-        fh.close()
-        shutil.rmtree(work / f"cache-{k}", ignore_errors=True)
-        (rd / name).unlink(missing_ok=True)
-        if code != 0:
-            part.unlink(missing_ok=True)
-            failed = failed or logf.read_text(encoding="utf-8", errors="replace")[-1500:]
+    try:
+        for k, (a, b) in enumerate(zip(marks, marks[1:])):
+            part = work / f"section-{a}-{b}.mp4"
+            parts.append(part)
+            if part.exists():
+                log(f"render: reuse section {a / fps:.1f}-{b / fps:.1f}s")
+                continue
+            name = f"section-{a}-{b}.html"
+            logf = work / f"section-{a}-{b}.log"
+            cmd = ["node", str(CLI), "render", ".", "--composition", name, "--fps", str(fps), "--quality", quality,
+                   "--low-memory-mode", "--workers", "1", "--frames-cache-dir", str(work / f"cache-{k}"),
+                   "--output", str(part), "--quiet"]
+            entry = {"proc": None, "fh": None, "logf": logf, "part": part, "name": name, "k": k, "code": None}
+            jobs.append(entry)
+            section_html(rd, a / fps, (b - a) / fps, fps, name)
+            entry["fh"] = logf.open("w", encoding="utf-8")
+            entry["proc"] = subprocess.Popen(cmd, cwd=rd, env=env, stdout=entry["fh"], stderr=subprocess.STDOUT)
+        if jobs:
+            log(f"render: {len(jobs)} section(s) in parallel, {(b0 - a0)} frames @ {fps}fps")
+        t0 = time.time()
+        for entry in jobs:
+            code = entry["proc"].wait()
+            entry["code"] = code
+            if code != 0:
+                entry["fh"].close()
+                failed = failed or entry["logf"].read_text(encoding="utf-8", errors="replace")[-1500:]
+    finally:
+        for entry in jobs:
+            proc = entry["proc"]
+            if entry["code"] is None and proc is not None:
+                code = proc.poll()
+                if code is None:
+                    _stop(proc)
+                else:
+                    entry["code"] = code
+            if entry["fh"] is not None:
+                entry["fh"].close()
+            shutil.rmtree(work / f"cache-{entry['k']}", ignore_errors=True)
+            (rd / entry["name"]).unlink(missing_ok=True)
+            if entry["code"] != 0:
+                entry["part"].unlink(missing_ok=True)
     if failed:
         raise SystemExit(f"hyperframes render failed:\n{failed}")
     if jobs:
